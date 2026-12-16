@@ -455,4 +455,50 @@ export async function scanSessionQr(sessionId, token) {
     method: "POST",
     body: { token },
   });
+
+  export async function updateSession(sessionId, payload) {
+  if (!sessionId) {
+    throw new Error("Identifiant de session manquant.");
+  }
+
+  if (USE_MOCKS) {
+    const sessions = await getTrainerSessions();
+    const index = sessions.findIndex((s) => s.id === sessionId);
+    if (index === -1) {
+      throw new Error("Session introuvable.");
+    }
+
+    const updated = {
+      ...sessions[index],
+      ...payload,
+      promotion: payload.promotion ?? sessions[index].promotion,
+    };
+
+    sessions[index] = updated;
+    saveMockSessions(sessions);
+    return updated;
+  }
+
+  return apiRequest(`/sessions/${sessionId}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export async function deleteSession(sessionId) {
+  if (!sessionId) {
+    throw new Error("Identifiant de session manquant.");
+  }
+
+  if (USE_MOCKS) {
+    const sessions = await getTrainerSessions();
+    const filtered = sessions.filter((s) => s.id !== sessionId);
+    saveMockSessions(filtered);
+    return { deleted: true, id: sessionId };
+  }
+
+  return apiRequest(`/sessions/${sessionId}`, {
+    method: "DELETE",
+  });
+}
 }
