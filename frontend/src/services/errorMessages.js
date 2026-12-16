@@ -12,6 +12,8 @@ const ERROR_MESSAGES = {
   SESSION_CLOSED: "L'émargement de cette session est fermé.",
   ALREADY_SIGNED: "Ta présence est déjà enregistrée pour cette session.",
   SIGN_TICKET_EXPIRED: "Le temps pour signer est écoulé. Scanne à nouveau le QR code.",
+  NETWORK_ERROR:
+    "Impossible de joindre le serveur. Vérifie ta connexion internet et réessaie.",
   INTERNAL_ERROR: "Une erreur technique est survenue. Réessaie dans un instant.",
 };
 

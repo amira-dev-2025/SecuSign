@@ -1,6 +1,10 @@
 import { getErrorMessage } from "./errorMessages";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const rawBaseUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const cleanBaseUrl = rawBaseUrl.replace(/\/+$/, "");
+const API_URL = cleanBaseUrl.endsWith("/api")
+  ? cleanBaseUrl
+  : `${cleanBaseUrl}/api`;
 
 export class ApiError extends Error {
   constructor(code, fields = null) {
@@ -11,21 +15,26 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(path, { method = "GET", body, token, headers = {} } = {}) {
+export async function apiRequest(
+  path,
+  { method = "GET", body, token, headers = {} } = {}
+) {
+  const authToken = token ?? localStorage.getItem("token");
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
   let response;
 
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(`${API_URL}${cleanPath}`, {
       method,
       headers: {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("INTERNAL_ERROR");
+    throw new ApiError("NETWORK_ERROR");
   }
 
   let payload = null;
