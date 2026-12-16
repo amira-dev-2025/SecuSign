@@ -10,6 +10,7 @@ const { pool, PORT, FRONTEND_URL } = require('./config');
 
 // Routes
 const authRoutes = require('./routes/auth.routes');
+const promotionsRoutes = require('./routes/promotions.routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -68,6 +69,9 @@ app.get('/api/health/db', async (req, res) => {
 
 // Routes d'authentification
 app.use('/api/auth', authRoutes);
+
+// Routes des promotions
+app.use('/api/promotions', promotionsRoutes);
 
 // Socket.IO
 io.on('connection', (socket) => {
