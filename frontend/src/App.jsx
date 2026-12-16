@@ -7,6 +7,8 @@ import TrainerSessionPage from "./pages/trainer/TrainerSessionPage";
 import StudentDashboardPage from "./pages/student/StudentDashboardPage";
 import SignSessionPage from "./pages/student/SignSessionPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import ScanQRPage from "./pages/student/ScanQRPage";
+import StudentHistoryPage from "./pages/student/StudentHistoryPage";
 
 function PlaceholderPage({ title }) {
   return (
@@ -120,6 +122,23 @@ export default function App() {
       />
 
       <Route path="*" element={<NotFoundPage />} />
+
+      <Route
+        path="/student/scan"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <ScanQRPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/history"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <StudentHistoryPage />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 }

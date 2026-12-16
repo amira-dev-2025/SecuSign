@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import AppLayout from "../../components/AppLayout";
 import Button from "../../components/Button";
 import SignaturePad from "../../components/SignaturePad";
-import { useAuth } from "../../context/AuthContext";
 import {
   getSessionById,
   markStudentAttendance,
@@ -11,20 +10,19 @@ import {
 
 export default function SignSessionPage() {
   const { sessionId } = useParams();
-  const { user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
 
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(location.state?.session ?? null);
   const [signature, setSignature] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!location.state?.session);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
+    if (session) return;
     let active = true;
-    setLoading(true);
-    setError("");
-
     getSessionById(sessionId)
       .then((data) => {
         if (active) setSession(data);
@@ -39,20 +37,37 @@ export default function SignSessionPage() {
     return () => {
       active = false;
     };
-  }, [sessionId]);
+  }, [session, sessionId]);
+
+  const isClosed =
+    session?.status === "closed" || session?.phase === "finished";
+  const isQrExpired = session?.qr?.state === "expired";
+  const isAlreadySigned =
+    session?.studentStatus === "present" ||
+    session?.myStatus === "present" ||
+    session?.myStatus === "present_scan" ||
+    session?.myStatus === "present_trainer";
+
+  const canSign =
+    !loading && !success && !isClosed && !isQrExpired && !isAlreadySigned;
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setError("");
+
     if (!signature) {
-      setError("Veuillez tracer votre signature avant de valider.");
+      setError("Merci de signer dans le cadre avant de valider ta présence.");
       return;
     }
 
     setSubmitting(true);
-    setError("");
     try {
-      await markStudentAttendance(sessionId, signature);
-      navigate("/student", { replace: true });
+      const updated = await markStudentAttendance(sessionId, signature);
+      setSession(updated);
+      setSuccess("Ta présence est enregistrée");
+      setTimeout(() => {
+        navigate("/student", { replace: true });
+      }, 1200);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -60,65 +75,70 @@ export default function SignSessionPage() {
     }
   }
 
-  const isQrActive = session?.qr?.state === "active";
-
   return (
     <AppLayout>
-      {loading && (
-        <div className="carte">
-          <p>Chargement de la session...</p>
-        </div>
-      )}
+      <div className="carte">
+        <h1>Émargement par signature</h1>
 
-      {!loading && error && !session && (
-        <div className="carte">
-          <p role="alert" style={{ color: "#dc2626" }}>
+        {loading && <p style={{ marginTop: 10 }}>Chargement de la session...</p>}
+
+        {session && (
+          <p style={{ marginTop: 8, color: "#4b5563" }}>
+            Cours : <strong>{session.title}</strong> · Promotion :{" "}
+            <strong>{session.promotion?.name}</strong>
+          </p>
+        )}
+
+        {isAlreadySigned && !success && (
+          <p style={{ marginTop: 14, color: "#15803d", fontWeight: 600 }}>
+            Ta présence est déjà enregistrée pour cette session.
+          </p>
+        )}
+
+        {isClosed && !success && (
+          <p role="alert" style={{ marginTop: 14, color: "#dc2626" }}>
+            L&apos;émargement est fermé pour cette session.
+          </p>
+        )}
+
+        {!isClosed && isQrExpired && !success && (
+          <p role="alert" style={{ marginTop: 14, color: "#dc2626" }}>
+            Le délai de 15 minutes pour émarger est dépassé. Tu es noté absent pour cette session ; rapproche-toi de ton formateur ou de l&apos;administration.
+          </p>
+        )}
+
+        {canSign && (
+          <form onSubmit={handleSubmit} style={{ marginTop: 18 }}>
+            <SignaturePad onChange={setSignature} />
+
+            <div style={{ marginTop: 16 }}>
+              <Button type="submit" disabled={submitting || !signature}>
+                {submitting ? "Envoi..." : "Valider ma présence"}
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {error && (
+          <p role="alert" style={{ color: "#dc2626", marginTop: 14 }}>
             {error}
           </p>
-        </div>
-      )}
+        )}
 
-      {!loading && session && (
-        <div className="carte">
-          <h1>Émargement — {session.title}</h1>
-          {session.promotion?.name && (
-            <p style={{ marginTop: 6 }}>
-              Promotion : <strong>{session.promotion.name}</strong>
-            </p>
-          )}
-          <p style={{ marginTop: 6 }}>
-            Étudiant :{" "}
-            <strong>
-              {user?.firstName} {user?.lastName}
-            </strong>
+        {success && (
+          <p
+            role="status"
+            style={{ color: "#15803d", fontWeight: 600, marginTop: 14 }}
+          >
+            {success}
           </p>
+        )}
 
-          {!isQrActive ? (
-            <p role="alert" style={{ color: "#dc2626", marginTop: 16 }}>
-              L&apos;émargement n&apos;est pas ouvert pour cette session.
-            </p>
-          ) : (
-            <form onSubmit={handleSubmit} style={{ marginTop: 20 }}>
-              <p style={{ marginBottom: 8, fontWeight: 600 }}>
-                Signez dans le cadre ci-dessous :
-              </p>
-              <SignaturePad onChange={setSignature} />
-
-              {error && (
-                <p role="alert" style={{ color: "#dc2626", marginTop: 12 }}>
-                  {error}
-                </p>
-              )}
-
-              <div style={{ marginTop: 20 }}>
-                <Button type="submit" disabled={submitting || !signature}>
-                  {submitting ? "Enregistrement..." : "Valider ma signature"}
-                </Button>
-              </div>
-            </form>
-          )}
+        <div style={{ display: "flex", gap: 14, marginTop: 18, flexWrap: "wrap" }}>
+          <Link to="/student/scan">Rescanner le QR code</Link>
+          <Link to="/student">Retour à mes sessions</Link>
         </div>
-      )}
+      </div>
     </AppLayout>
   );
 }
