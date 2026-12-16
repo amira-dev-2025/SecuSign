@@ -1,71 +1,110 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import AppLayout from "../../components/AppLayout";
-import Button from "../../components/Button";
+import DaLayout from "../../components/DaLayout";
+import SessionDeleteButton from "../../components/SessionDeleteButton";
+import SessionEditForm from "../../components/SessionEditForm";
 import { useAuth } from "../../context/AuthContext";
 import {
   createSession,
+  deleteSession,
   getPromotions,
   getTrainerSessions,
+  updateSession,
 } from "../../services/sessionService";
 
-function formatDateTime(isoString) {
+function formatCardDateTime(isoString) {
   if (!isoString) return "";
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("fr-FR", {
+  const dayMonth = date.toLocaleDateString("fr-FR", {
     day: "2-digit",
     month: "2-digit",
+  });
+  const time = date.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${dayMonth} | ${time}`;
+}
+
+function formatEndTime(isoString) {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
   });
 }
 
-function SessionList({ items, emptyMessage }) {
+function TrainerSessionCards({
+  items,
+  emptyMessage,
+  canManage = false,
+  onEdit,
+  onDelete,
+  onActionError,
+}) {
   if (items.length === 0) {
-    return <p style={{ color: "#6b7280" }}>{emptyMessage}</p>;
+    return (
+      <p style={{ margin: "6px 0 18px", color: "#568291", fontSize: "0.95rem" }}>
+        {emptyMessage}
+      </p>
+    );
   }
 
   return (
-    <ul
-      style={{
-        listStyle: "none",
-        padding: 0,
-        margin: 0,
-        display: "grid",
-        gap: 10,
-      }}
-    >
+    <div style={{ display: "grid", gap: 14, marginBottom: 18 }}>
       {items.map((session) => (
-        <li
-          key={session.id}
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 12,
-            padding: 12,
-            border: "1px solid #e5e7eb",
-            borderRadius: 6,
-          }}
-        >
+        <article key={session.id} className="da-card da-session-card">
           <div>
-            <strong>{session.title}</strong>
-            <div style={{ fontSize: "0.875rem", color: "#4b5563" }}>
-              {session.promotion?.name} · Présents :{" "}
-              {session.stats?.present ?? 0}/{session.stats?.total ?? 0}
-              {session.startsAt && session.endsAt && (
-                <>
-                  {" "}
-                  · {formatDateTime(session.startsAt)} – {formatDateTime(session.endsAt)}
-                </>
-              )}
-            </div>
+            <h3 className="da-session-card__title">{session.title}</h3>
+            {session.promotion?.name && (
+              <p className="da-session-card__promo">{session.promotion.name}</p>
+            )}
+            {session.startsAt && session.endsAt && (
+              <p className="da-session-card__meta">
+                {formatCardDateTime(session.startsAt)} – {formatEndTime(session.endsAt)}
+              </p>
+            )}
+            <p className="da-session-card__meta da-session-card__footer">
+              Présents : {session.stats?.present ?? 0}/{session.stats?.total ?? 0}
+            </p>
           </div>
-          <Link to={`/trainer/session/${session.id}`}>Gérer →</Link>
-        </li>
+
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+              minWidth: 120,
+            }}
+          >
+            <Link to={`/trainer/session/${session.id}`} className="da-btn da-btn--primary">
+              Gérer
+            </Link>
+
+            {canManage && onEdit && (
+              <button
+                type="button"
+                className="da-btn da-btn--primary"
+                onClick={() => onEdit(session)}
+              >
+                Modifier
+              </button>
+            )}
+
+            {canManage && onDelete && (
+              <SessionDeleteButton
+                session={session}
+                onDelete={onDelete}
+                onError={onActionError}
+              />
+            )}
+          </div>
+        </article>
       ))}
-    </ul>
+    </div>
   );
 }
 
@@ -75,6 +114,7 @@ export default function TrainerDashboardPage() {
   const [promotions, setPromotions] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState(null);
 
   const [title, setTitle] = useState("");
   const [promotionId, setPromotionId] = useState("");
@@ -85,6 +125,7 @@ export default function TrainerDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
@@ -164,43 +205,62 @@ export default function TrainerDashboardPage() {
     }
   }
 
+  async function handleUpdateSession(sessionId, payload) {
+    setActionError("");
+    const updated = await updateSession(sessionId, payload);
+    setSessions((prev) =>
+      prev.map((s) => (s.id === sessionId ? { ...s, ...updated } : s))
+    );
+    setEditingSession(null);
+    return updated;
+  }
+
+  async function handleDeleteSession(sessionId) {
+    setActionError("");
+    await deleteSession(sessionId);
+    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    if (editingSession?.id === sessionId) {
+      setEditingSession(null);
+    }
+  }
+
+  const greeting =
+    user?.firstName || user?.lastName
+      ? `Bonjour ${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim()
+      : "Bonjour";
+
   return (
-    <AppLayout>
-      <div
-        className="carte"
-        style={{
-          marginBottom: 20,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        <div>
-          <h1>Tableau de bord formateur</h1>
-          <p style={{ marginTop: 6 }}>
-            Bonjour {user?.firstName} {user?.lastName}
-          </p>
-        </div>
-
-        <Button type="button" onClick={() => setFormOpen((prev) => !prev)}>
-          {formOpen ? "Fermer le formulaire" : "Créer une session"}
-        </Button>
-      </div>
-
+    <DaLayout
+      title="Tableau de bord formateur"
+      subtitle={greeting}
+      bannerAction={
+        <button
+          type="button"
+          className="da-btn da-btn--primary"
+          onClick={() => setFormOpen((prev) => !prev)}
+        >
+          {formOpen ? "Fermer" : "+ Créer une session"}
+        </button>
+      }
+    >
       {formOpen && (
-        <section className="carte" style={{ marginBottom: 20 }}>
-          <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
+        <section className="da-card" style={{ marginBottom: 22 }}>
+          <h2 className="da-session-card__title" style={{ marginBottom: 14 }}>
             Nouvelle session d&apos;émargement
           </h2>
 
           <form onSubmit={handleCreateSession}>
-            <div className="champ">
-              <label htmlFor="session-title">Intitulé du cours</label>
+            <div style={{ marginBottom: 12 }}>
+              <label
+                htmlFor="session-title"
+                style={{ display: "block", fontSize: "0.88rem", marginBottom: 6 }}
+              >
+                Intitulé du cours
+              </label>
               <input
                 id="session-title"
                 type="text"
+                className="da-input"
                 placeholder="Ex. Algorithmique"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -208,10 +268,16 @@ export default function TrainerDashboardPage() {
               />
             </div>
 
-            <div className="champ">
-              <label htmlFor="session-promotion">Promotion</label>
+            <div style={{ marginBottom: 12 }}>
+              <label
+                htmlFor="session-promotion"
+                style={{ display: "block", fontSize: "0.88rem", marginBottom: 6 }}
+              >
+                Promotion
+              </label>
               <select
                 id="session-promotion"
+                className="da-input"
                 value={promotionId}
                 onChange={(e) => setPromotionId(e.target.value)}
                 required
@@ -224,34 +290,52 @@ export default function TrainerDashboardPage() {
               </select>
             </div>
 
-            <div className="champ">
-              <label htmlFor="session-date">Date</label>
+            <div style={{ marginBottom: 12 }}>
+              <label
+                htmlFor="session-date"
+                style={{ display: "block", fontSize: "0.88rem", marginBottom: 6 }}
+              >
+                Date
+              </label>
               <input
                 id="session-date"
                 type="date"
+                className="da-input"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
               />
             </div>
 
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <div className="champ" style={{ flex: 1, minWidth: 140 }}>
-                <label htmlFor="session-start">Heure de début</label>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+              <div style={{ flex: 1, minWidth: 140 }}>
+                <label
+                  htmlFor="session-start"
+                  style={{ display: "block", fontSize: "0.88rem", marginBottom: 6 }}
+                >
+                  Heure de début
+                </label>
                 <input
                   id="session-start"
                   type="time"
+                  className="da-input"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
                   required
                 />
               </div>
 
-              <div className="champ" style={{ flex: 1, minWidth: 140 }}>
-                <label htmlFor="session-end">Heure de fin</label>
+              <div style={{ flex: 1, minWidth: 140 }}>
+                <label
+                  htmlFor="session-end"
+                  style={{ display: "block", fontSize: "0.88rem", marginBottom: 6 }}
+                >
+                  Heure de fin
+                </label>
                 <input
                   id="session-end"
                   type="time"
+                  className="da-input"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
                   required
@@ -260,91 +344,115 @@ export default function TrainerDashboardPage() {
             </div>
 
             {formError && (
-              <p role="alert" style={{ color: "#dc2626", marginBottom: 12 }}>
+              <p
+                role="alert"
+                className="da-status--absent"
+                style={{ marginBottom: 12, fontSize: "0.88rem" }}
+              >
                 {formError}
               </p>
             )}
 
-            <Button type="submit" disabled={creating || promotions.length === 0}>
+            <button
+              type="submit"
+              className="da-btn da-btn--primary"
+              disabled={creating || promotions.length === 0}
+            >
               {creating ? "Création..." : "Valider la session"}
-            </Button>
+            </button>
           </form>
         </section>
       )}
 
-      <div className="carte" style={{ marginBottom: 20 }}>
-        <label htmlFor="session-search" style={{ display: "block", fontWeight: 600, marginBottom: 8 }}>
+      <SessionEditForm
+        session={editingSession}
+        onSave={handleUpdateSession}
+        onCancel={() => setEditingSession(null)}
+      />
+
+      <div>
+        <label
+          htmlFor="session-search"
+          style={{
+            display: "block",
+            fontSize: "0.95rem",
+            fontWeight: 500,
+            marginBottom: 10,
+          }}
+        >
           Rechercher une session ou une promotion
         </label>
         <input
           id="session-search"
           type="search"
-          placeholder="Ex. Algorithmique, B3 Informatique..."
+          className="da-input"
+          placeholder="Ex. Algorithme, M1 Cybersécurité"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ width: "100%" }}
         />
       </div>
 
+      {actionError && (
+        <p
+          role="alert"
+          className="da-status--absent"
+          style={{ marginTop: 14, fontSize: "0.9rem" }}
+        >
+          {actionError}
+        </p>
+      )}
+
       {loading && (
-        <div className="carte">
-          <p>Chargement des sessions...</p>
-        </div>
+        <p style={{ marginTop: 20, color: "#568291" }}>Chargement des sessions...</p>
       )}
 
       {!loading && error && (
-        <div className="carte">
-          <p role="alert" style={{ color: "#dc2626" }}>
-            {error}
-          </p>
-        </div>
+        <p role="alert" className="da-status--absent" style={{ marginTop: 20 }}>
+          {error}
+        </p>
       )}
 
       {!loading && !error && (
         <>
-          <section className="carte" style={{ marginBottom: 16 }}>
-            <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
-              En cours ({ongoingSessions.length})
-            </h2>
-            <SessionList
-              items={ongoingSessions}
-              emptyMessage={
-                searchQuery.trim()
-                  ? "Aucune session en cours ne correspond à la recherche."
-                  : "Aucune session en cours."
-              }
-            />
-          </section>
+          <h2 className="da-section-title">En cours ({ongoingSessions.length})</h2>
+          <TrainerSessionCards
+            items={ongoingSessions}
+            canManage
+            onEdit={setEditingSession}
+            onDelete={handleDeleteSession}
+            onActionError={setActionError}
+            emptyMessage={
+              searchQuery.trim()
+                ? "Aucune session en cours ne correspond à la recherche."
+                : "Aucune session en cours."
+            }
+          />
 
-          <section className="carte" style={{ marginBottom: 16 }}>
-            <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
-              À venir ({upcomingSessions.length})
-            </h2>
-            <SessionList
-              items={upcomingSessions}
-              emptyMessage={
-                searchQuery.trim()
-                  ? "Aucune session à venir ne correspond à la recherche."
-                  : "Aucune session à venir."
-              }
-            />
-          </section>
+          <h2 className="da-section-title">À venir ({upcomingSessions.length})</h2>
+          <TrainerSessionCards
+            items={upcomingSessions}
+            canManage
+            onEdit={setEditingSession}
+            onDelete={handleDeleteSession}
+            onActionError={setActionError}
+            emptyMessage={
+              searchQuery.trim()
+                ? "Aucune session à venir ne correspond à la recherche."
+                : "Aucune session à venir."
+            }
+          />
 
-          <section className="carte">
-            <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
-              Dernière session terminée
-            </h2>
-            <SessionList
-              items={lastFinishedSession}
-              emptyMessage={
-                searchQuery.trim()
-                  ? "Aucune session terminée ne correspond à la recherche."
-                  : "Aucune session terminée."
-              }
-            />
-          </section>
+          <h2 className="da-section-title">Dernière session terminée</h2>
+          <TrainerSessionCards
+            items={lastFinishedSession}
+            emptyMessage={
+              searchQuery.trim()
+                ? "Aucune session terminée ne correspond à la recherche."
+                : "Aucune session terminée."
+            }
+          />
         </>
       )}
-    </AppLayout>
+    </DaLayout>
   );
 }

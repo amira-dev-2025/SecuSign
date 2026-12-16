@@ -455,28 +455,78 @@ export async function scanSessionQr(sessionId, token) {
     method: "POST",
     body: { token },
   });
+}
 
-  export async function updateSession(sessionId, payload) {
+export async function updateSession(sessionId, payload) {
   if (!sessionId) {
     throw new Error("Identifiant de session manquant.");
   }
 
   if (USE_MOCKS) {
-    const sessions = await getTrainerSessions();
-    const index = sessions.findIndex((s) => s.id === sessionId);
-    if (index === -1) {
+    await delay();
+    sessionsState = sessionsState.map(syncExpiration);
+    const current = sessionsState.find((s) => s.id === sessionId);
+    if (!current) {
       throw new Error("Session introuvable.");
+    }
+    if (current.phase === "finished" || current.status === "closed") {
+      throw new Error("Impossible de modifier une session terminée.");
+    }
+
+    const cleanTitle =
+      payload.title !== undefined ? payload.title.trim() : current.title;
+    const nextStartsAt = payload.startsAt ?? current.startsAt;
+    const nextEndsAt = payload.endsAt ?? current.endsAt;
+    const startMs = new Date(nextStartsAt).getTime();
+    const endMs = new Date(nextEndsAt).getTime();
+
+    if (
+      !cleanTitle ||
+      cleanTitle.length > 100 ||
+      !Number.isFinite(startMs) ||
+      !Number.isFinite(endMs) ||
+      endMs <= startMs
+    ) {
+      throw new Error(
+        "Vérifie les informations de la session (titre, date et horaires valides)."
+      );
+    }
+
+    const startIso = new Date(startMs).toISOString();
+    const endIso = new Date(endMs).toISOString();
+    const nextPhase = computePhase(startIso, endIso, current.status);
+
+    let nextPromotion = current.promotion;
+    let nextAttendances = current.attendances;
+    let nextStats = current.stats;
+
+    if (payload.promotionId && payload.promotionId !== current.promotion?.id) {
+      const promo = MOCK_PROMOTIONS.find((p) => p.id === payload.promotionId);
+      if (!promo) {
+        throw new Error("Promotion introuvable.");
+      }
+      nextPromotion = { id: promo.id, name: promo.name };
+      nextAttendances = buildInitialAttendances(promo.id);
+      nextStats = { present: 0, total: nextAttendances.length };
     }
 
     const updated = {
-      ...sessions[index],
-      ...payload,
-      promotion: payload.promotion ?? sessions[index].promotion,
+      ...current,
+      title: cleanTitle,
+      promotion: nextPromotion,
+      startsAt: startIso,
+      endsAt: endIso,
+      phase: nextPhase,
+      attendances: nextAttendances,
+      stats: nextStats,
     };
 
-    sessions[index] = updated;
-    saveMockSessions(sessions);
-    return updated;
+    sessionsState = sessionsState.map((s) => (s.id === sessionId ? updated : s));
+    return {
+      ...updated,
+      qr: { ...updated.qr },
+      stats: { ...updated.stats },
+    };
   }
 
   return apiRequest(`/sessions/${sessionId}`, {
@@ -491,14 +541,21 @@ export async function deleteSession(sessionId) {
   }
 
   if (USE_MOCKS) {
-    const sessions = await getTrainerSessions();
-    const filtered = sessions.filter((s) => s.id !== sessionId);
-    saveMockSessions(filtered);
+    await delay();
+    sessionsState = sessionsState.map(syncExpiration);
+    const target = sessionsState.find((s) => s.id === sessionId);
+    if (!target) {
+      throw new Error("Session introuvable.");
+    }
+    if (target.phase === "finished" || target.status === "closed") {
+      throw new Error("Impossible de supprimer une session terminée.");
+    }
+
+    sessionsState = sessionsState.filter((s) => s.id !== sessionId);
     return { deleted: true, id: sessionId };
   }
 
   return apiRequest(`/sessions/${sessionId}`, {
     method: "DELETE",
   });
-}
 }

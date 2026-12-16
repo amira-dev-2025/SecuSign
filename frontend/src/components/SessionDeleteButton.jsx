@@ -1,7 +1,11 @@
 import { useState } from "react";
-import Button from "./Button";
 
-export default function SessionDeleteButton({ session, onDelete, onError }) {
+export default function SessionDeleteButton({
+  session,
+  onDelete,
+  onError,
+  className = "da-btn da-btn--danger",
+}) {
   const [deleting, setDeleting] = useState(false);
 
   if (!session) return null;
@@ -30,8 +34,13 @@ export default function SessionDeleteButton({ session, onDelete, onError }) {
   }
 
   return (
-    <Button type="button" onClick={handleClick} disabled={deleting}>
+    <button
+      type="button"
+      className={className}
+      onClick={handleClick}
+      disabled={deleting}
+    >
       {deleting ? "Suppression..." : "Supprimer"}
-    </Button>
+    </button>
   );
 }

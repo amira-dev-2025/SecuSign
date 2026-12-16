@@ -9,6 +9,7 @@ import SignSessionPage from "./pages/student/SignSessionPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ScanQRPage from "./pages/student/ScanQRPage";
 import StudentHistoryPage from "./pages/student/StudentHistoryPage";
+import "./styles/da.css";
 
 function PlaceholderPage({ title }) {
   return (
