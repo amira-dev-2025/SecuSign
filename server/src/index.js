@@ -5,12 +5,16 @@ const cors = require('cors');
 const helmet = require('helmet');
 const { Server } = require('socket.io');
 
+// Configuration
 const { pool, PORT, FRONTEND_URL } = require('./config');
+
+// Routes
 const authRoutes = require('./routes/auth.routes');
 
 const app = express();
 const server = http.createServer(app);
 
+// Configuration Socket.IO
 const io = new Server(server, {
     cors: {
         origin: FRONTEND_URL,
@@ -33,7 +37,7 @@ app.use(cors({
 // Taille maximale du JSON : 500 Ko
 app.use(express.json({ limit: '500kb' }));
 
-// Routes
+// Route principale
 app.get('/', (req, res) => {
     res.json({
         message: 'Bienvenue sur SecuSign API',
@@ -41,6 +45,7 @@ app.get('/', (req, res) => {
     });
 });
 
+// Vérification de la connexion à la base de données
 app.get('/api/health/db', async (req, res) => {
     try {
         const result = await pool.query('SELECT NOW()');
@@ -61,7 +66,7 @@ app.get('/api/health/db', async (req, res) => {
     }
 });
 
-// Authentification
+// Routes d'authentification
 app.use('/api/auth', authRoutes);
 
 // Socket.IO
@@ -73,6 +78,7 @@ io.on('connection', (socket) => {
     });
 });
 
+// Démarrage du serveur
 server.listen(PORT, () => {
     console.log(`SecuSign API démarrée sur http://localhost:${PORT}`);
 });
