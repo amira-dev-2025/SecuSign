@@ -12,6 +12,7 @@ const { pool, PORT, FRONTEND_URL } = require('./config');
 const authRoutes = require('./routes/auth.routes');
 const promotionsRoutes = require('./routes/promotions.routes');
 const sessionsRoutes = require('./routes/sessions.routes');
+const attendanceRoutes = require('./routes/attendance.routes');
 // Services QR code
 const { startQrRotation } = require('./services/qr.scheduler');
 const {
@@ -107,6 +108,9 @@ app.use('/api/promotions', promotionsRoutes);
 
 // Routes des séances
 app.use('/api/sessions', sessionsRoutes);
+
+
+app.use('/api/attendance', attendanceRoutes);
 
 // Socket.IO
 io.on('connection', (socket) => {
