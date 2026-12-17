@@ -1,0 +1,348 @@
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+:root {
+  --bg-page: #ffffff;
+  --bg-banner: #c7d1d6;
+  --bg-sidebar: #2c4558;
+  --bg-nav-active: #4c6476;
+  --bg-card: #ffffff;
+  --bg-login-card: #c8d2d7;
+
+  --ink-primary: #2d4352;
+  --ink-secondary: #4a606e;
+  --ink-promo: #1f6678;
+  --ink-muted: #6c828f;
+  --ink-white: #ffffff;
+
+  --border-card: #3b586b;
+  --border-input: #526e7f;
+  --border-subtle: #d5dfe4;
+
+  --btn-primary-bg: #a9d0d5;
+  --btn-primary-hover: #93c2c8;
+  --btn-danger-bg: #efb4b2;
+  --btn-danger-hover: #e59e9c;
+  --btn-dark-bg: #2f4759;
+
+  --status-present: #1ea866;
+  --status-absent: #e04848;
+
+  --font-brand: "Fredoka", "Nunito", sans-serif;
+  --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  --radius-card: 18px;
+  --radius-pill: 999px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+}
+
+.da-brand {
+  font-family: var(--font-brand);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.da-brand__accent {
+  color: #a9d0d5;
+}
+
+.da-brand--dark .da-brand__accent {
+  color: #1f6678;
+}
+
+.da-shell {
+  min-height: 100vh;
+  display: flex;
+  background: var(--bg-page);
+}
+
+.da-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  color: var(--ink-white);
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.da-sidebar__brand {
+  font-size: 1.75rem;
+  color: var(--ink-white);
+  text-decoration: none;
+  margin-bottom: 24px;
+}
+
+.da-sidebar__profile {
+  text-align: center;
+  width: 100%;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.da-sidebar__name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin: 0 0 4px;
+}
+
+.da-sidebar__role {
+  font-size: 0.85rem;
+  opacity: 0.9;
+  margin: 0;
+}
+
+.da-nav {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.da-nav__link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ink-white);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 11px 16px;
+  border-radius: var(--radius-pill);
+  transition: background 0.15s ease;
+}
+
+.da-nav__link:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.da-nav__link--active {
+  background: var(--bg-nav-active);
+  font-weight: 600;
+}
+
+.da-main-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.da-banner {
+  background: var(--bg-banner);
+  padding: 26px 36px 22px;
+}
+
+.da-banner__title {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
+
+.da-banner__subrow {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.da-banner__greeting {
+  margin: 0;
+  color: var(--ink-promo);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.da-content {
+  padding: 26px 36px 44px;
+  max-width: 1060px;
+  width: 100%;
+}
+
+.da-section-title {
+  margin: 24px 0 12px;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.da-input {
+  width: 100%;
+  background: var(--bg-page);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  padding: 11px 18px;
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  color: var(--ink-primary);
+  outline: none;
+}
+
+.da-input::placeholder {
+  color: #5b8794;
+}
+
+.da-input:focus {
+  border-color: var(--ink-promo);
+  box-shadow: 0 0 0 2px rgba(31, 102, 120, 0.12);
+}
+
+.da-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  padding: 18px 22px;
+}
+
+.da-session-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.da-session-card__title {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.da-session-card__promo {
+  margin: 0 0 4px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-promo);
+}
+
+.da-session-card__meta {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.da-session-card__footer {
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.da-btn {
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 9px 22px;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.da-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.da-btn--primary {
+  background: var(--btn-primary-bg);
+  color: var(--ink-primary);
+}
+
+.da-btn--primary:hover:not(:disabled) {
+  background: var(--btn-primary-hover);
+}
+
+.da-btn--danger {
+  background: var(--btn-danger-bg);
+  color: var(--ink-primary);
+}
+
+.da-btn--danger:hover:not(:disabled) {
+  background: var(--btn-danger-hover);
+}
+
+.da-btn--dark {
+  background: var(--btn-dark-bg);
+  color: var(--ink-white);
+}
+
+.da-status--present {
+  color: var(--status-present);
+  font-weight: 500;
+}
+
+.da-status--absent {
+  color: var(--status-absent);
+  font-weight: 500;
+}
+
+.da-login-page {
+  min-height: 100vh;
+  background: var(--bg-page);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.da-login-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-login-card);
+  border-radius: 26px;
+  padding: 28px 42px 38px;
+  box-shadow: 0 18px 34px rgba(44, 69, 88, 0.18);
+}
+
+@media (max-width: 768px) {
+  .da-shell {
+    flex-direction: column;
+  }
+
+  .da-sidebar {
+    width: 100%;
+    padding: 16px;
+  }
+
+  .da-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .da-banner,
+  .da-content {
+    padding: 20px 18px;
+  }
+
+  .da-session-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
