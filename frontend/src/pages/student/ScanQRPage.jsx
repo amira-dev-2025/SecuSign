@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import AppLayout from "../../components/AppLayout";
-import Button from "../../components/Button";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import DaLayout from "../../components/DaLayout";
 import { scanSessionQr } from "../../services/sessionService";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 function parseQrPayload(rawValue) {
   try {
@@ -19,6 +19,7 @@ function parseQrPayload(rawValue) {
 export default function ScanQRPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -27,6 +28,13 @@ export default function ScanQRPage() {
   const [cameraBlocked, setCameraBlocked] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [manualUrl, setManualUrl] = useState("");
+
+  function stopCamera() {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+  }
 
   async function processScannedValue(rawValue) {
     setError("");
@@ -38,6 +46,7 @@ export default function ScanQRPage() {
       return;
     }
 
+    stopCamera();
     setScanning(true);
     try {
       const result = await scanSessionQr(parsed.sessionId, parsed.token);
@@ -50,13 +59,6 @@ export default function ScanQRPage() {
     } catch (err) {
       setError(err.message);
       setScanning(false);
-    }
-  }
-
-  function stopCamera() {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
     }
   }
 
@@ -91,6 +93,11 @@ export default function ScanQRPage() {
   }
 
   useEffect(() => {
+    if (!isMobile) {
+      stopCamera();
+      return;
+    }
+
     const sessionParam = searchParams.get("session");
     const tokenParam = searchParams.get("token");
     if (sessionParam && tokenParam) {
@@ -100,25 +107,70 @@ export default function ScanQRPage() {
     startCamera();
     return () => stopCamera();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isMobile]);
 
   function handleManualSubmit(e) {
     e.preventDefault();
     processScannedValue(manualUrl.trim());
   }
 
-  return (
-    <AppLayout>
-      <div className="carte">
-        <h1>Scanner un QR code</h1>
-        <p style={{ marginTop: 6, color: "#4b5563" }}>
-          {scanning
-            ? "Validation du QR code en cours..."
-            : "Place le QR code affiché par le formateur dans le cadre."}
-        </p>
+  if (!isMobile) {
+    return (
+      <DaLayout
+        title="SCAN QR CODE"
+        subtitle="Le scan de QR code est réservé à l'interface mobile."
+      >
+        <div
+          style={{
+            padding: "20px 22px",
+            border: "1px solid #2e4352",
+            borderRadius: 16,
+            background: "#ffffff",
+            display: "grid",
+            gap: 16,
+          }}
+        >
+          <p style={{ margin: 0, color: "#1e2e3a", lineHeight: 1.5 }}>
+            Sur ordinateur, tu peux consulter tes sessions et ton historique de
+            présence. Utilise ton téléphone pour scanner le QR code de ta
+            session.
+          </p>
+          <div>
+            <button
+              type="button"
+              className="da-btn"
+              onClick={() => navigate("/student")}
+            >
+              ← Retour à l&apos;accueil
+            </button>
+          </div>
+        </div>
+      </DaLayout>
+    );
+  }
 
+  return (
+    <DaLayout
+      title="SCAN QR CODE"
+      subtitle={
+        scanning
+          ? "Validation du QR code en cours..."
+          : "Place le QR code affiché par le formateur dans le cadre."
+      }
+      bannerAction={
+        <button
+          type="button"
+          className="da-btn"
+          onClick={() => navigate("/student")}
+          style={{ whiteSpace: "nowrap" }}
+        >
+          ← Retour
+        </button>
+      }
+    >
+      <div style={{ display: "grid", gap: 24 }}>
         {!cameraBlocked && !scanning && (
-          <div style={{ marginTop: 16 }}>
+          <div>
             <video
               ref={videoRef}
               playsInline
@@ -126,46 +178,84 @@ export default function ScanQRPage() {
               style={{
                 width: "100%",
                 maxWidth: 420,
-                borderRadius: 8,
-                background: "#111827",
+                borderRadius: 16,
+                border: "1px solid #2e4352",
+                background: "#1e2e3a",
+                display: "block",
               }}
             />
           </div>
         )}
 
-        <form onSubmit={handleManualSubmit} style={{ marginTop: 16 }}>
-          <div className="champ">
-            <label htmlFor="qr-url-input">
+        <form
+          onSubmit={handleManualSubmit}
+          style={{
+            padding: "18px 20px",
+            border: "1px solid #2e4352",
+            borderRadius: 16,
+            background: "#ffffff",
+            display: "grid",
+            gap: 14,
+          }}
+        >
+          <div>
+            <label
+              htmlFor="qr-url-input"
+              style={{
+                display: "block",
+                fontSize: "0.9rem",
+                marginBottom: 8,
+                color: "#1e2e3a",
+              }}
+            >
               Coller le lien du QR code (repli test / caméra indisponible)
             </label>
             <input
               id="qr-url-input"
               type="text"
+              className="da-input"
               placeholder="http://localhost:5173/student/scan?session=...&token=..."
               value={manualUrl}
               onChange={(e) => setManualUrl(e.target.value)}
             />
           </div>
-          <Button type="submit" disabled={scanning || !manualUrl.trim()}>
-            Valider ce lien
-          </Button>
+
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button
+              type="submit"
+              className="da-btn"
+              disabled={scanning || !manualUrl.trim()}
+            >
+              Valider ce lien
+            </button>
+            {cameraBlocked && (
+              <button
+                type="button"
+                className="da-btn"
+                onClick={startCamera}
+              >
+                Réessayer la caméra
+              </button>
+            )}
+          </div>
         </form>
 
         {error && (
-          <p role="alert" style={{ color: "#dc2626", marginTop: 14 }}>
+          <div
+            role="alert"
+            style={{
+              padding: "12px 16px",
+              borderRadius: 12,
+              border: "1px solid #dc2626",
+              background: "#fef2f2",
+              color: "#dc2626",
+              fontSize: "0.92rem",
+            }}
+          >
             {error}
-          </p>
+          </div>
         )}
-
-        <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
-          {cameraBlocked && (
-            <Button type="button" onClick={startCamera}>
-              Réessayer
-            </Button>
-          )}
-          <Link to="/student">Retour à l&apos;accueil</Link>
-        </div>
       </div>
-    </AppLayout>
+    </DaLayout>
   );
 }

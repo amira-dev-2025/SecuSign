@@ -3,6 +3,8 @@ import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/auth/LoginPage";
 import TrainerDashboardPage from "./pages/trainer/TrainerDashboardPage";
+import TrainerPromotionsPage from "./pages/trainer/TrainerPromotionsPage";
+import TrainerHistoryPage from "./pages/trainer/TrainerHistoryPage";
 import TrainerSessionPage from "./pages/trainer/TrainerSessionPage";
 import StudentDashboardPage from "./pages/student/StudentDashboardPage";
 import SignSessionPage from "./pages/student/SignSessionPage";
@@ -43,7 +45,7 @@ export default function App() {
         path="/trainer/promotions"
         element={
           <ProtectedRoute allowedRole="trainer">
-            <PlaceholderPage title="Promotions" />
+            <TrainerPromotionsPage />
           </ProtectedRoute>
         }
       />
@@ -75,7 +77,7 @@ export default function App() {
         path="/trainer/history"
         element={
           <ProtectedRoute allowedRole="trainer">
-            <PlaceholderPage title="Historique des sessions" />
+            <TrainerHistoryPage />
           </ProtectedRoute>
         }
       />
@@ -93,7 +95,7 @@ export default function App() {
         path="/student/scan"
         element={
           <ProtectedRoute allowedRole="student">
-            <PlaceholderPage title="Scanner un QR code" />
+            <ScanQRPage />
           </ProtectedRoute>
         }
       />
@@ -117,29 +119,12 @@ export default function App() {
         path="/student/history"
         element={
           <ProtectedRoute allowedRole="student">
-            <PlaceholderPage title="Historique de présence" />
+            <StudentHistoryPage />
           </ProtectedRoute>
         }
       />
 
       <Route path="*" element={<NotFoundPage />} />
-
-      <Route
-        path="/student/scan"
-        element={
-          <ProtectedRoute allowedRole="student">
-            <ScanQRPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/student/history"
-        element={
-          <ProtectedRoute allowedRole="student">
-            <StudentHistoryPage />
-          </ProtectedRoute>
-        }
-      />
     </Routes>
   );
 }

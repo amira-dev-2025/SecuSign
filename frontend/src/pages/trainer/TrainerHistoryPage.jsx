@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import AppLayout from "../../components/AppLayout";
+import { useEffect, useMemo, useState } from "react";
+import DaLayout from "../../components/DaLayout";
 import {
   getSessionAttendances,
   getTrainerSessions,
@@ -29,6 +29,7 @@ export default function TrainerHistoryPage() {
   const [sessions, setSessions] = useState([]);
   const [selectedSession, setSelectedSession] = useState(null);
   const [attendances, setAttendances] = useState([]);
+  const [search, setSearch] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -56,6 +57,16 @@ export default function TrainerHistoryPage() {
     };
   }, []);
 
+  const filteredSessions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return sessions;
+    return sessions.filter((s) => {
+      const title = (s.title ?? "").toLowerCase();
+      const promo = (s.promotion?.name ?? "").toLowerCase();
+      return title.includes(query) || promo.includes(query);
+    });
+  }, [sessions, search]);
+
   async function handleSelectSession(session) {
     setSelectedSession(session);
     setLoadingDetail(true);
@@ -73,34 +84,65 @@ export default function TrainerHistoryPage() {
   }
 
   return (
-    <AppLayout>
-      <div className="carte" style={{ marginBottom: 20 }}>
-        <h1>Historique des sessions</h1>
-        <p style={{ marginTop: 6, color: "#4b5563" }}>
-          Consultez les sessions terminées et le suivi des présences.
-        </p>
-      </div>
-
+    <DaLayout
+      title="HISTORIQUE"
+      subtitle="Consulte les sessions terminées et le suivi des présences."
+    >
       {error && (
-        <div className="carte" style={{ marginBottom: 16 }}>
-          <p role="alert" style={{ color: "#dc2626" }}>
-            {error}
-          </p>
+        <div
+          role="alert"
+          style={{
+            marginBottom: 20,
+            padding: "12px 16px",
+            borderRadius: 12,
+            border: "1px solid #dc2626",
+            background: "#fef2f2",
+            color: "#dc2626",
+            fontSize: "0.92rem",
+          }}
+        >
+          {error}
         </div>
       )}
 
+      <div style={{ marginBottom: 24 }}>
+        <label
+          htmlFor="history-search"
+          style={{
+            display: "block",
+            fontSize: "0.9rem",
+            marginBottom: 8,
+            color: "#1e2e3a",
+          }}
+        >
+          Rechercher une session ou une promotion
+        </label>
+        <input
+          id="history-search"
+          type="text"
+          className="da-input"
+          placeholder="Ex. Cyber, B3 Informatique"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
       {loading ? (
-        <div className="carte">
-          <p>Chargement de l&apos;historique...</p>
-        </div>
+        <p style={{ color: "#5c7a8e" }}>Chargement de l&apos;historique...</p>
       ) : (
-        <section className="carte" style={{ marginBottom: 20 }}>
-          <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
-            Sessions terminées ({sessions.length})
+        <section style={{ marginBottom: 28 }}>
+          <h2
+            style={{
+              fontSize: "1.1rem",
+              marginBottom: 14,
+              color: "#1e2e3a",
+            }}
+          >
+            Sessions terminées ({filteredSessions.length})
           </h2>
 
-          {sessions.length === 0 ? (
-            <p style={{ color: "#6b7280" }}>Aucune session terminée.</p>
+          {filteredSessions.length === 0 ? (
+            <p style={{ color: "#5c7a8e" }}>Aucune session terminée.</p>
           ) : (
             <ul
               style={{
@@ -108,41 +150,63 @@ export default function TrainerHistoryPage() {
                 padding: 0,
                 margin: 0,
                 display: "grid",
-                gap: 10,
+                gap: 12,
               }}
             >
-              {sessions.map((session) => {
+              {filteredSessions.map((session) => {
                 const present = session.stats?.present ?? 0;
                 const total = session.stats?.total ?? 0;
                 const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+                const isSelected = selectedSession?.id === session.id;
 
                 return (
                   <li
                     key={session.id}
                     onClick={() => handleSelectSession(session)}
                     style={{
-                      padding: 12,
-                      border: "1px solid #e5e7eb",
-                      borderRadius: 6,
+                      padding: "18px 22px",
+                      border: isSelected
+                        ? "2px solid #2e4352"
+                        : "1px solid #2e4352",
+                      borderRadius: 16,
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
                       gap: 12,
                       flexWrap: "wrap",
                       cursor: "pointer",
-                      background:
-                        selectedSession?.id === session.id ? "#f9fafb" : "#fff",
+                      background: isSelected ? "#eef4f7" : "#ffffff",
+                      transition: "background 0.15s ease",
                     }}
                   >
                     <div>
-                      <strong>{session.title}</strong>
-                      <div style={{ fontSize: "0.875rem", color: "#4b5563" }}>
-                        {session.promotion?.name} · {formatDate(session.startsAt)} (
-                        {formatTime(session.startsAt)} – {formatTime(session.endsAt)})
+                      <strong style={{ color: "#1e2e3a", fontSize: "1rem" }}>
+                        {session.title}
+                      </strong>
+                      <div
+                        style={{
+                          fontSize: "0.88rem",
+                          color: "#5c7a8e",
+                          marginTop: 4,
+                        }}
+                      >
+                        <span style={{ color: "#1e2e3a", fontWeight: 500 }}>
+                          {session.promotion?.name}
+                        </span>{" "}
+                        · {formatDate(session.startsAt)} |{" "}
+                        {formatTime(session.startsAt)} –{" "}
+                        {formatTime(session.endsAt)}
                       </div>
                     </div>
 
-                    <span style={{ fontSize: "0.875rem", fontWeight: 600 }}>
+                    <span
+                      className="da-btn"
+                      style={{
+                        fontSize: "0.82rem",
+                        padding: "6px 16px",
+                        pointerEvents: "none",
+                      }}
+                    >
                       {present}/{total} ({rate}%)
                     </span>
                   </li>
@@ -154,15 +218,49 @@ export default function TrainerHistoryPage() {
       )}
 
       {selectedSession && (
-        <section className="carte">
-          <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
-            Suivi — {selectedSession.title} ({selectedSession.promotion?.name})
-          </h2>
+        <section
+          style={{
+            border: "1px solid #2e4352",
+            borderRadius: 16,
+            padding: "20px 24px",
+            background: "#ffffff",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 8,
+              marginBottom: 16,
+            }}
+          >
+            <h2
+              style={{
+                margin: 0,
+                fontSize: "1.12rem",
+                color: "#1e2e3a",
+              }}
+            >
+              Suivi — {selectedSession.title} ({selectedSession.promotion?.name})
+            </h2>
+            <button
+              type="button"
+              onClick={() => setSelectedSession(null)}
+              className="da-btn"
+              style={{ fontSize: "0.8rem", padding: "5px 14px" }}
+            >
+              Fermer
+            </button>
+          </div>
 
           {loadingDetail ? (
-            <p>Chargement des présences...</p>
+            <p style={{ color: "#5c7a8e", margin: 0 }}>
+              Chargement des présences...
+            </p>
           ) : attendances.length === 0 ? (
-            <p style={{ color: "#6b7280" }}>
+            <p style={{ color: "#5c7a8e", margin: 0 }}>
               Aucun étudiant inscrit dans cette promotion.
             </p>
           ) : (
@@ -181,9 +279,9 @@ export default function TrainerHistoryPage() {
                   <li
                     key={row.student.id}
                     style={{
-                      padding: 12,
-                      border: "1px solid #e5e7eb",
-                      borderRadius: 6,
+                      padding: "10px 14px",
+                      borderRadius: 10,
+                      background: "#f4f7f9",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
@@ -192,13 +290,14 @@ export default function TrainerHistoryPage() {
                     }}
                   >
                     <div>
-                      <strong>
+                      <strong style={{ color: "#1e2e3a", fontSize: "0.95rem" }}>
                         {row.student.firstName} {row.student.lastName}
                       </strong>
                       <div
                         style={{
-                          fontSize: "0.875rem",
-                          color: isPresent ? "#15803d" : "#4b5563",
+                          fontSize: "0.85rem",
+                          color: isPresent ? "#15803d" : "#5c7a8e",
+                          marginTop: 2,
                         }}
                       >
                         {STATUS_LABELS[row.status] ?? "Absent"}
@@ -211,9 +310,9 @@ export default function TrainerHistoryPage() {
                         alt={`Signature de ${row.student.firstName} ${row.student.lastName}`}
                         style={{
                           height: 44,
-                          border: "1px solid #e5e7eb",
-                          borderRadius: 4,
-                          background: "#fff",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: 6,
+                          background: "#ffffff",
                         }}
                       />
                     )}
@@ -224,6 +323,6 @@ export default function TrainerHistoryPage() {
           )}
         </section>
       )}
-    </AppLayout>
+    </DaLayout>
   );
 }

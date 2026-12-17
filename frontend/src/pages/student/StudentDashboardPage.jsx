@@ -1,12 +1,27 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import AppLayout from "../../components/AppLayout";
+import { useNavigate } from "react-router-dom";
+import DaLayout from "../../components/DaLayout";
 import { useAuth } from "../../context/AuthContext";
 import { getStudentSessions } from "../../services/sessionService";
+import { useIsMobile } from "../../hooks/useIsMobile";
+
+function formatDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("fr-FR");
+}
+
+function formatTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
 
 function SessionList({ items, emptyMessage }) {
   if (items.length === 0) {
-    return <p style={{ color: "#6b7280" }}>{emptyMessage}</p>;
+    return <p style={{ color: "#5c7a8e", margin: 0 }}>{emptyMessage}</p>;
   }
 
   return (
@@ -16,7 +31,7 @@ function SessionList({ items, emptyMessage }) {
         padding: 0,
         margin: 0,
         display: "grid",
-        gap: 10,
+        gap: 12,
       }}
     >
       {items.map((session) => {
@@ -34,23 +49,47 @@ function SessionList({ items, emptyMessage }) {
               justifyContent: "space-between",
               alignItems: "center",
               gap: 12,
-              padding: 12,
-              border: "1px solid #e5e7eb",
-              borderRadius: 6,
+              flexWrap: "wrap",
+              padding: "16px 20px",
+              border: "1px solid #2e4352",
+              borderRadius: 16,
+              background: "#ffffff",
             }}
           >
             <div>
-              <strong>{session.title}</strong>
-              <div style={{ fontSize: "0.875rem", color: "#4b5563" }}>
-                {session.promotion?.name ?? session.promotionName}
+              <strong style={{ color: "#1e2e3a", fontSize: "1rem" }}>
+                {session.title}
+              </strong>
+              <div
+                style={{
+                  fontSize: "0.88rem",
+                  color: "#5c7a8e",
+                  marginTop: 4,
+                }}
+              >
+                <span style={{ color: "#1e2e3a", fontWeight: 500 }}>
+                  {session.promotion?.name ?? session.promotionName}
+                </span>
+                {session.startsAt && (
+                  <>
+                    {" "}
+                    · {formatDate(session.startsAt)} |{" "}
+                    {formatTime(session.startsAt)}
+                    {session.endsAt ? ` – ${formatTime(session.endsAt)}` : ""}
+                  </>
+                )}
               </div>
             </div>
 
             <span
               style={{
-                fontSize: "0.875rem",
+                fontSize: "0.82rem",
                 fontWeight: 600,
-                color: isPresent ? "#16a34a" : "#dc2626",
+                padding: "5px 14px",
+                borderRadius: 999,
+                border: isPresent ? "1px solid #15803d" : "1px solid #dc2626",
+                background: isPresent ? "#f0fdf4" : "#fef2f2",
+                color: isPresent ? "#15803d" : "#dc2626",
               }}
             >
               {isPresent ? "Présent" : "Absent"}
@@ -64,6 +103,8 @@ function SessionList({ items, emptyMessage }) {
 
 export default function StudentDashboardPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -93,64 +134,92 @@ export default function StudentDashboardPage() {
     .slice(0, 1);
 
   return (
-    <AppLayout>
-      <div className="carte" style={{ marginBottom: 20 }}>
-        <h1>Tableau de bord étudiant</h1>
-        <p style={{ marginTop: 6 }}>
-          Bonjour {user?.firstName} {user?.lastName} — voici vos sessions.
-        </p>
-      </div>
-
-      {loading && (
-        <div className="carte">
-          <p>Chargement des sessions...</p>
-        </div>
-      )}
+    <DaLayout
+      title="ACCUEIL"
+      subtitle={`Bonjour ${user?.firstName ?? ""} ${user?.lastName ?? ""} — voici tes sessions.`}
+      bannerAction={
+        isMobile ? (
+          <button
+            type="button"
+            className="da-btn"
+            onClick={() => navigate("/student/scan")}
+            style={{ whiteSpace: "nowrap" }}
+          >
+            Scanner un QR code
+          </button>
+        ) : null
+      }
+    >
+      {loading && <p style={{ color: "#5c7a8e" }}>Chargement des sessions...</p>}
 
       {!loading && error && (
-        <div className="carte">
-          <p role="alert" style={{ color: "#dc2626" }}>
-            {error}
-          </p>
+        <div
+          role="alert"
+          style={{
+            marginBottom: 20,
+            padding: "12px 16px",
+            borderRadius: 12,
+            border: "1px solid #dc2626",
+            background: "#fef2f2",
+            color: "#dc2626",
+            fontSize: "0.92rem",
+          }}
+        >
+          {error}
         </div>
       )}
 
       {!loading && !error && (
-        <>
-          <section className="carte" style={{ marginBottom: 16 }}>
-            <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
+        <div style={{ display: "grid", gap: 28 }}>
+          <section>
+            <h2
+              style={{
+                fontSize: "1.1rem",
+                marginBottom: 12,
+                color: "#1e2e3a",
+              }}
+            >
               En cours ({ongoingSessions.length})
             </h2>
             <SessionList
               items={ongoingSessions}
-              emptyMessage="Aucune session en cours ou à venir."
+              emptyMessage="Aucune session en cours."
             />
           </section>
 
-          <section className="carte" style={{ marginBottom: 16 }}>
-            <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
+          <section>
+            <h2
+              style={{
+                fontSize: "1.1rem",
+                marginBottom: 12,
+                color: "#1e2e3a",
+              }}
+            >
               À venir ({upcomingSessions.length})
             </h2>
             <SessionList
               items={upcomingSessions}
-              emptyMessage="Aucune session en cours ou à venir."
+              emptyMessage="Aucune session à venir."
             />
           </section>
 
-          <section className="carte">
-            <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
+          <section>
+            <h2
+              style={{
+                fontSize: "1.1rem",
+                marginBottom: 12,
+                color: "#1e2e3a",
+              }}
+            >
               Dernière session terminée
             </h2>
             <SessionList
               items={lastFinishedSession}
               emptyMessage="Aucune session terminée."
             />
-            <div style={{ marginTop: 12 }}>
-              <Link to="/student/history">Voir tout l&apos;historique →</Link>
-            </div>
           </section>
-        </>
+        </div>
       )}
-    </AppLayout>
+    </DaLayout>
   );
 }

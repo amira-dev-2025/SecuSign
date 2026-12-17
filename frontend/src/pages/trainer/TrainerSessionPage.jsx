@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
-import AppLayout from "../../components/AppLayout";
-import Button from "../../components/Button";
+import DaLayout from "../../components/DaLayout";
 import SignaturePad from "../../components/SignaturePad";
 import {
   closeSessionQr,
@@ -33,6 +32,7 @@ function formatRemaining(ms) {
 
 export default function TrainerSessionPage() {
   const params = useParams();
+  const navigate = useNavigate();
   const sessionId = params.sessionId ?? params.id;
 
   const [session, setSession] = useState(null);
@@ -150,20 +150,6 @@ export default function TrainerSessionPage() {
     }
   }
 
-  async function handleCloseSession() {
-    if (!session) return;
-    setUpdating(true);
-    setError("");
-    try {
-      const updated = await closeSessionQr(session.id);
-      setSession(updated);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setUpdating(false);
-    }
-  }
-
   function openBackupModal(student) {
     setSelectedStudent(student);
     setBackupSignature("");
@@ -217,117 +203,176 @@ export default function TrainerSessionPage() {
   }
 
   const qrState = session?.qr?.state ?? "not_started";
-  const isSessionClosed = session?.status === "closed" || session?.phase === "finished";
+  const isSessionClosed =
+    session?.status === "closed" || session?.phase === "finished";
   const signUrl = session
     ? `${window.location.origin}/student/scan?session=${session.id}&token=${qrStep}`
     : "";
 
   return (
-    <AppLayout>
-      <div style={{ marginBottom: 16 }}>
-        <Link to="/trainer">← Retour à l&apos;accueil</Link>
-      </div>
-
+    <DaLayout
+      title={session ? session.title.toUpperCase() : "SESSION"}
+      subtitle={
+        session
+          ? `Promotion : ${session.promotion?.name ?? ""} · Présents : ${stats.present} / ${stats.total}`
+          : "Détails et émargement de la session."
+      }
+      bannerAction={
+        <button
+          type="button"
+          className="da-btn"
+          onClick={() => navigate("/trainer")}
+          style={{ whiteSpace: "nowrap" }}
+        >
+          ← Retour à l&apos;accueil
+        </button>
+      }
+    >
       {loading && (
-        <div className="carte">
-          <p>Chargement de la session...</p>
-        </div>
+        <p style={{ color: "#5c7a8e", margin: 0 }}>Chargement de la session...</p>
       )}
 
       {!loading && error && !session && (
-        <div className="carte">
-          <p role="alert" style={{ color: "#dc2626" }}>
-            {error}
-          </p>
+        <div
+          role="alert"
+          style={{
+            padding: "12px 16px",
+            borderRadius: 12,
+            border: "1px solid #dc2626",
+            background: "#fef2f2",
+            color: "#dc2626",
+            fontSize: "0.92rem",
+          }}
+        >
+          {error}
         </div>
       )}
 
       {!loading && session && (
-        <>
-          <div className="carte" style={{ marginBottom: 20 }}>
-            <h1>{session.title}</h1>
-            <p style={{ marginTop: 6 }}>
-              Promotion : <strong>{session.promotion?.name}</strong> · Présents :{" "}
-              <strong>
-                {stats.present} / {stats.total}
-              </strong>
-            </p>
-            <p style={{ marginTop: 6 }}>
-              État QR : <strong>{QR_LABELS[qrState] ?? qrState}</strong> · Session :{" "}
-              <strong>{isSessionClosed ? "Clôturée" : "Ouverte"}</strong>
-            </p>
+        <div style={{ display: "grid", gap: 28 }}>
+          <section
+            style={{
+              padding: "20px 22px",
+              border: "1px solid #2e4352",
+              borderRadius: 16,
+              background: "#ffffff",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 12,
+                flexWrap: "wrap",
+              }}
+            >
+              <div style={{ display: "grid", gap: 6 }}>
+                <div style={{ fontSize: "0.92rem", color: "#5c7a8e" }}>
+                  État QR :{" "}
+                  <strong style={{ color: "#1e2e3a" }}>
+                    {QR_LABELS[qrState] ?? qrState}
+                  </strong>{" "}
+                  · Session :{" "}
+                  <strong style={{ color: "#1e2e3a" }}>
+                    {isSessionClosed ? "Clôturée" : "Ouverte"}
+                  </strong>
+                </div>
+                <div style={{ fontSize: "0.84rem", color: "#5c7a8e" }}>
+                  Le QR code est actif pendant 15 minutes et la session se clôture
+                  automatiquement à l&apos;heure de fin.
+                </div>
+              </div>
 
-            {error && (
-              <p role="alert" style={{ color: "#dc2626", marginTop: 12 }}>
-                {error}
-              </p>
-            )}
-
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
               {qrState === "not_started" && !isSessionClosed && (
-                <Button type="button" onClick={handleOpenQr} disabled={updating}>
-                  {updating ? "Ouverture..." : "Lancer le QR code (15 min)"}
-                </Button>
-              )}
-
-              {!isSessionClosed && (
-                <Button
+                <button
                   type="button"
-                  onClick={handleCloseSession}
+                  className="da-btn"
+                  onClick={handleOpenQr}
                   disabled={updating}
                 >
-                  {updating ? "Clôture..." : "Clôturer la session"}
-                </Button>
+                  {updating ? "Ouverture..." : "Lancer le QR code (15 min)"}
+                </button>
               )}
             </div>
+
+            {error && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: 14,
+                  padding: "12px 16px",
+                  borderRadius: 12,
+                  border: "1px solid #dc2626",
+                  background: "#fef2f2",
+                  color: "#dc2626",
+                  fontSize: "0.9rem",
+                }}
+              >
+                {error}
+              </div>
+            )}
 
             {qrState === "active" && !isSessionClosed && (
               <div
                 style={{
-                  marginTop: 24,
+                  marginTop: 22,
                   padding: 20,
-                  border: "1px dashed #6b7280",
-                  borderRadius: 8,
+                  border: "1px dashed #2e4352",
+                  borderRadius: 16,
+                  background: "#f8fafc",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   gap: 12,
+                  textAlign: "center",
                 }}
               >
-                <p style={{ fontWeight: 600 }}>
+                <p style={{ fontWeight: 600, color: "#1e2e3a", margin: 0 }}>
                   Scannez ce QR code pour signer · Temps restant :{" "}
                   <span>{formatRemaining(remainingMs)}</span>
                 </p>
                 <QRCodeSVG value={signUrl} size={200} />
-                <p style={{ fontSize: "0.8rem", color: "#6b7280" }}>
+                <p style={{ fontSize: "0.82rem", color: "#5c7a8e", margin: 0 }}>
                   Code renouvelé automatiquement toutes les 8 secondes
                 </p>
                 <p
                   style={{
-                    fontSize: "0.85rem",
-                    color: "#4b5563",
+                    fontSize: "0.84rem",
+                    color: "#5c7a8e",
                     wordBreak: "break-all",
+                    margin: 0,
                   }}
                 >
-                  Lien direct (test) : <a href={signUrl}>{signUrl}</a>
+                  Lien direct (test) :{" "}
+                  <a href={signUrl} style={{ color: "#2e4352" }}>
+                    {signUrl}
+                  </a>
                 </p>
               </div>
             )}
 
             {qrState === "expired" && !isSessionClosed && (
-              <p style={{ marginTop: 14, color: "#6b7280" }}>
-                Le QR code est expiré. La session reste ouverte pour l&apos;émargement manuel de secours.
+              <p style={{ marginTop: 14, marginBottom: 0, color: "#5c7a8e" }}>
+                Le QR code est expiré. La session reste ouverte pour
+                l&apos;émargement manuel de secours.
               </p>
             )}
-          </div>
+          </section>
 
-          <section className="carte">
-            <h2 style={{ fontSize: "1.125rem", marginBottom: 12 }}>
+          <section>
+            <h2
+              style={{
+                fontSize: "1.1rem",
+                marginBottom: 14,
+                color: "#1e2e3a",
+              }}
+            >
               Présences en direct ({stats.present}/{stats.total})
             </h2>
 
             {attendances.length === 0 ? (
-              <p style={{ color: "#6b7280" }}>
+              <p style={{ color: "#5c7a8e", margin: 0 }}>
                 Aucun étudiant n&apos;est encore inscrit dans cette promotion.
               </p>
             ) : (
@@ -337,7 +382,7 @@ export default function TrainerSessionPage() {
                   padding: 0,
                   margin: 0,
                   display: "grid",
-                  gap: 8,
+                  gap: 12,
                 }}
               >
                 {attendances.map((row) => {
@@ -346,9 +391,10 @@ export default function TrainerSessionPage() {
                     <li
                       key={row.student.id}
                       style={{
-                        padding: 12,
-                        border: "1px solid #e5e7eb",
-                        borderRadius: 6,
+                        padding: "16px 20px",
+                        border: "1px solid #2e4352",
+                        borderRadius: 16,
+                        background: "#ffffff",
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
@@ -357,27 +403,37 @@ export default function TrainerSessionPage() {
                       }}
                     >
                       <div>
-                        <strong>
+                        <strong style={{ color: "#1e2e3a", fontSize: "1rem" }}>
                           {row.student.firstName} {row.student.lastName}
                         </strong>
-                        <div
-                          style={{
-                            fontSize: "0.875rem",
-                            color: isPresent ? "#15803d" : "#4b5563",
-                            fontWeight: isPresent ? 600 : 400,
-                          }}
-                        >
-                          {STATUS_LABELS[row.status] ?? "Absent"}
+                        <div style={{ marginTop: 6 }}>
+                          <span
+                            style={{
+                              fontSize: "0.82rem",
+                              fontWeight: 600,
+                              padding: "4px 12px",
+                              borderRadius: 999,
+                              border: isPresent
+                                ? "1px solid #15803d"
+                                : "1px solid #dc2626",
+                              background: isPresent ? "#f0fdf4" : "#fef2f2",
+                              color: isPresent ? "#15803d" : "#dc2626",
+                              display: "inline-block",
+                            }}
+                          >
+                            {STATUS_LABELS[row.status] ?? "Absent"}
+                          </span>
                         </div>
                       </div>
 
                       {!isPresent && !isSessionClosed && (
-                        <Button
+                        <button
                           type="button"
+                          className="da-btn"
                           onClick={() => openBackupModal(row.student)}
                         >
                           Signer
-                        </Button>
+                        </button>
                       )}
                     </li>
                   );
@@ -394,7 +450,7 @@ export default function TrainerSessionPage() {
               style={{
                 position: "fixed",
                 inset: 0,
-                background: "rgba(17, 24, 39, 0.45)",
+                background: "rgba(30, 46, 58, 0.5)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -403,24 +459,53 @@ export default function TrainerSessionPage() {
               }}
             >
               <div
-                className="carte"
-                style={{ width: "100%", maxWidth: 460, margin: 0 }}
+                style={{
+                  width: "100%",
+                  maxWidth: 460,
+                  padding: "22px 24px",
+                  border: "1px solid #2e4352",
+                  borderRadius: 16,
+                  background: "#ffffff",
+                }}
               >
-                <h2 id="backup-modal-title" style={{ fontSize: "1.125rem" }}>
+                <h2
+                  id="backup-modal-title"
+                  style={{ fontSize: "1.125rem", margin: 0, color: "#1e2e3a" }}
+                >
                   Signature de secours — {selectedStudent.firstName}{" "}
                   {selectedStudent.lastName}
                 </h2>
-                <p style={{ marginTop: 6, fontSize: "0.875rem", color: "#4b5563" }}>
+                <p
+                  style={{
+                    marginTop: 6,
+                    fontSize: "0.88rem",
+                    color: "#5c7a8e",
+                  }}
+                >
                   L&apos;étudiant signe dans le cadre ci-dessous sur ce poste.
                 </p>
 
-                <form onSubmit={handleConfirmBackupSignature} style={{ marginTop: 16 }}>
+                <form
+                  onSubmit={handleConfirmBackupSignature}
+                  style={{ marginTop: 16 }}
+                >
                   <SignaturePad onChange={setBackupSignature} />
 
                   {modalError && (
-                    <p role="alert" style={{ color: "#dc2626", marginTop: 10 }}>
+                    <div
+                      role="alert"
+                      style={{
+                        marginTop: 12,
+                        padding: "10px 14px",
+                        borderRadius: 12,
+                        border: "1px solid #dc2626",
+                        background: "#fef2f2",
+                        color: "#dc2626",
+                        fontSize: "0.88rem",
+                      }}
+                    >
                       {modalError}
-                    </p>
+                    </div>
                   )}
 
                   <div
@@ -428,29 +513,32 @@ export default function TrainerSessionPage() {
                       display: "flex",
                       justifyContent: "flex-end",
                       gap: 10,
-                      marginTop: 16,
+                      marginTop: 18,
+                      flexWrap: "wrap",
                     }}
                   >
-                    <Button
+                    <button
                       type="button"
+                      className="da-btn"
                       onClick={closeBackupModal}
                       disabled={savingBackup}
                     >
                       Annuler
-                    </Button>
-                    <Button
+                    </button>
+                    <button
                       type="submit"
+                      className="da-btn"
                       disabled={savingBackup || !backupSignature}
                     >
                       {savingBackup ? "Validation..." : "Valider"}
-                    </Button>
+                    </button>
                   </div>
                 </form>
               </div>
             </div>
           )}
-        </>
+        </div>
       )}
-    </AppLayout>
+    </DaLayout>
   );
 }
